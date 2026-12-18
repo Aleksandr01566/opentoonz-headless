@@ -8,6 +8,7 @@ on:
       - "toonz/sources/**"
       - "thirdparty/tiff-4.0.3/**"
       - ".github/workflows/headless-smoke.yml"
+      - "ci-scripts/headless-animation-poc.js"
 
 permissions:
   contents: read
@@ -55,6 +56,41 @@ jobs:
             '{"id":2,"method":"quit","params":{}}' \
             | toonz/sources/build/bin/toonz_headless | tee headless-smoke.log
           grep -q '"result":"pong"' headless-smoke.log
+
+      - name: Run colored animation and scene-render proof of concept
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          mkdir -p /tmp/opentoonz-poc
+          python3 - <<'PY'
+          import json, os, subprocess, sys
+          binary = "toonz/sources/build/bin/toonz_headless"
+          with open("ci-scripts/headless-animation-poc.js", encoding="utf-8") as f:
+              code = f.read()
+          requests = [
+              {"jsonrpc": "2.0", "id": 10, "method": "eval", "params": {"code": code}},
+              {"jsonrpc": "2.0", "id": 11, "method": "quit", "params": {}},
+          ]
+          payload = "\\n".join(json.dumps(x) for x in requests) + "\\n"
+          result = subprocess.run([binary], input=payload, text=True, capture_output=True,
+                                  env=dict(os.environ), timeout=180)
+          print(result.stdout)
+          if result.stderr:
+              print(result.stderr, file=sys.stderr)
+          if result.returncode != 0 or "POC_OK" not in result.stdout:
+              raise SystemExit("Headless animation proof of concept failed")
+          PY
+          mkdir -p poc-output
+          cp /tmp/opentoonz-poc/*.png poc-output/
+          test "$(find poc-output -name '*.png' | wc -l)" -eq 7
+
+      - name: Upload rendered animation proof of concept
+        uses: actions/upload-artifact@v4
+        with:
+          name: opentoonz-colored-animation-poc
+          path: poc-output/*.png
+          if-no-files-found: error
+          retention-days: 7
 
       - name: Upload headless binary
         uses: actions/upload-artifact@v4
