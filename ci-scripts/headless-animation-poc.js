@@ -1,4 +1,5 @@
 // Headless OpenToonz proof of concept: colored vector character, inbetweens, and scene render.
+print("POC_STAGE palette");
 var palette = new Palette();
 var ink = palette.addColor(35, 35, 42, 255);
 var skin = palette.addColor(255, 202, 166, 255);
@@ -35,10 +36,13 @@ function makeWalkPose(step) {
     vi.setPalette(palette);
     return vi;
 }
+print("POC_STAGE key drawings");
 var poseA = makeWalkPose(-9);
 var poseB = makeWalkPose(9);
+print("POC_STAGE inbetween");
 var inbetween = new Inbetween(poseA.toImage(), poseB.toImage());
 
+print("POC_STAGE scene");
 var scene = new Scene();
 scene.setCameraSize(640, 360);
 scene.setFrameRate(12);
@@ -57,10 +61,13 @@ for (var f = 0; f < 7; f++) {
     charLevel.setFrame(f + 1, drawing);
     scene.setCell(f, 1, charLevel, f + 1);
 }
+print("POC_STAGE renderer");
 var renderer = new Renderer();
-renderer.threadCount = 2;
+renderer.threadCount = 1;
 for (var frame = 0; frame < 7; frame++) {
+    print("POC_STAGE render_frame", frame + 1);
     var rendered = renderer.renderFrame(scene, frame);
+    if (!rendered || rendered.type !== "Raster") throw new Error("Renderer did not return a raster image for frame " + (frame + 1));
     rendered.save("/tmp/opentoonz-poc/frame_" + ("000" + (frame + 1)).slice(-4) + ".png");
 }
 print("POC_OK frames=7 resolution=640x360 colored_vector=inbetween scene_renderer=ok");
