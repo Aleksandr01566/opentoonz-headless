@@ -71,7 +71,7 @@ jobs:
               {"jsonrpc": "2.0", "id": 10, "method": "eval", "params": {"code": code}},
               {"jsonrpc": "2.0", "id": 11, "method": "quit", "params": {}},
           ]
-          payload = "\\n".join(json.dumps(x) for x in requests) + "\\n"
+          payload = "\n".join(json.dumps(x) for x in requests) + "\n"
           result = subprocess.run([binary], input=payload, text=True, capture_output=True,
                                   env=dict(os.environ), timeout=180)
           print(result.stdout)
