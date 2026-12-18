@@ -37,12 +37,13 @@ class DVAPI ScriptEngine final : public QObject {
   class Executor;
   friend class Executor;
   Executor *m_executor;
+  bool m_synchronous;
   class MainThreadEvaluationData;
   MainThreadEvaluationData *m_mainThreadEvaluationData;
   QScriptValue *m_voidValue;
 
 public:
-  ScriptEngine();
+  explicit ScriptEngine(bool synchronous = false);
   ~ScriptEngine();
 
   void evaluate(const QString &cmd);
