@@ -1,0 +1,63 @@
+name: Build headless OpenToonz
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - "toonz/sources/**"
+      - "thirdparty/tiff-4.0.3/**"
+      - ".github/workflows/headless-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  build-headless:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build pkg-config \
+            libboost-all-dev qtbase5-dev qt5-qmake qtscript5-dev qttools5-dev \
+            qttools5-dev-tools qtmultimedia5-dev qtwayland5 libqt5svg5-dev \
+            libqt5opengl5-dev libqt5multimedia5-plugins libqt5serialport5-dev \
+            libsuperlu-dev liblz4-dev libusb-1.0-0-dev liblzo2-dev libpng-dev \
+            libjpeg-dev libglew-dev freeglut3-dev libfreetype6-dev libjson-c-dev \
+            libmypaint-dev libopencv-dev libturbojpeg-dev libomp-dev libfuse2
+
+      - name: Build bundled TIFF dependency
+        run: |
+          cd thirdparty/tiff-4.0.3
+          CFLAGS="-fPIC" CXXFLAGS="-fPIC" ./configure --disable-jbig
+          make -j2
+
+      - name: Configure OpenToonz
+        run: |
+          cmake -S toonz/sources -B toonz/sources/build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DWITH_TRANSLATION=OFF
+
+      - name: Build headless renderer
+        run: cmake --build toonz/sources/build --target toonz_headless --parallel 2
+
+      - name: Smoke-test JSON-RPC
+        run: |
+          printf '%s\n%s\n' \
+            '{"id":1,"method":"ping","params":{}}' \
+            '{"id":2,"method":"quit","params":{}}' \
+            | toonz/sources/build/bin/toonz_headless | tee headless-smoke.log
+          grep -q '"result":"pong"' headless-smoke.log
+
+      - name: Upload headless binary
+        uses: actions/upload-artifact@v4
+        with:
+          name: toonz-headless-linux-x86_64
+          path: toonz/sources/build/bin/toonz_headless
+          if-no-files-found: error
+          retention-days: 7
