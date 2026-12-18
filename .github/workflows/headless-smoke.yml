@@ -47,6 +47,8 @@ jobs:
         run: cmake --build toonz/sources/build --target toonz_headless --parallel 2
 
       - name: Smoke-test JSON-RPC
+        env:
+          QT_QPA_PLATFORM: offscreen
         run: |
           printf '%s\n%s\n' \
             '{"id":1,"method":"ping","params":{}}' \
