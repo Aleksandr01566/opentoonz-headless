@@ -177,7 +177,8 @@ inline void defineFunction(ScriptEngine *se, const QString &name,
 
 //=========================================================
 
-ScriptEngine::ScriptEngine() : m_executor(0), m_engine(new QScriptEngine()) {
+ScriptEngine::ScriptEngine(bool synchronous)
+    : m_executor(0), m_synchronous(synchronous), m_engine(new QScriptEngine()) {
   // I must call TRenderer::initialize(), because a script could cause a
   // rendering driven by a working thread
   TRenderer::initialize();
@@ -250,6 +251,23 @@ void ScriptEngine::onMainThreadEvaluationPosted() {
 }
 
 void ScriptEngine::evaluate(const QString &cmd) {
+  if (m_synchronous) {
+    if (m_engine->isEvaluating()) return;
+    m_engine->clearExceptions();
+    m_engine->collectGarbage();
+    QScriptValue result = m_engine->evaluate(cmd);
+    if (m_engine->hasUncaughtException() || result.isError()) {
+      QString message = result.toString();
+      int line = m_engine->uncaughtExceptionLineNumber();
+      if (line > 0) message += QString(" (line %1)").arg(line);
+      emitOutput(ScriptEngine::ExecutionError, message);
+    } else if (!result.isUndefined() &&
+               !qscriptvalue_cast<TScriptBinding::Void *>(result)) {
+      emitOutput(ScriptEngine::EvaluationResult, print(result, true));
+    }
+    emit evaluationDone();
+    return;
+  }
   if (m_executor) return;
   m_executor = new Executor(this, cmd);
   connect(m_executor, SIGNAL(finished()), this, SLOT(onTerminated()));
