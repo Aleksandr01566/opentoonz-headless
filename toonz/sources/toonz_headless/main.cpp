@@ -36,7 +36,7 @@ class JsonRpcHandler : public QObject {
 public:
   JsonRpcHandler(QObject *parent = nullptr)
       : QObject(parent)
-      , m_scriptEngine(new ScriptEngine())
+      , m_scriptEngine(new ScriptEngine(true))
       , m_stdin(stdin, QIODevice::ReadOnly)
       , m_stdout(stdout, QIODevice::WriteOnly)
       , m_currentId(-1) {
