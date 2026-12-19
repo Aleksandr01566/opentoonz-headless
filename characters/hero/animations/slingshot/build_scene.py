@@ -70,9 +70,9 @@ level.path = levelPath;
 level.saveAs(levelPath);
 scene.save(scenePath);
 var renderer = new Renderer();
-for (var j = 1; j <= framePaths.length; j++) {{
+for (var j = 0; j < framePaths.length; j++) {{
     renderer.renderFrame(scene, j).save(
-        renderDir + "/frame_" + ("0000" + j).slice(-4) + ".png"
+        renderDir + "/frame_" + ("0000" + (j + 1)).slice(-4) + ".png"
     );
 }}
 print("SCENE_OK frames=" + framePaths.length + " fps={args.fps} scene=" + scenePath);
