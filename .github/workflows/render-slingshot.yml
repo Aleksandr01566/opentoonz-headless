@@ -8,6 +8,7 @@ on:
     paths:
       - 'characters/hero/animations/slingshot/frames/*.png'
       - 'ci-scripts/build-slingshot-animation.js'
+      - 'characters/hero/animations/slingshot/build_scene.py'
       - '.github/workflows/render-slingshot.yml'
   workflow_dispatch:
 
