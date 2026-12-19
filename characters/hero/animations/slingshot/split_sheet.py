@@ -27,17 +27,11 @@ def remove_guide_line(frame: Image.Image) -> None:
             else:
                 if len(run) >= 30:
                     for xx in run:
-                        above = px[xx, y - 1][:3]
-                        below = px[xx, y + 1][:3]
-                        if min(above) > 238 and min(below) > 238:
-                            px[xx, y] = (255, 255, 255, 255)
+                        px[xx, y] = (255, 255, 255, 255)
                 run = []
         if len(run) >= 30:
             for xx in run:
-                above = px[xx, y - 1][:3]
-                below = px[xx, y + 1][:3]
-                if min(above) > 238 and min(below) > 238:
-                    px[xx, y] = (255, 255, 255, 255)
+                px[xx, y] = (255, 255, 255, 255)
 
 
 def main():
@@ -66,7 +60,7 @@ def main():
         for col in range(5):
             crop = sheet.crop((X[col], Y[row], X[col + 1], Y[row + 1]))
             # Remove the printed cell number in the otherwise empty upper-left corner.
-            ImageDraw.Draw(crop).rectangle((0, 0, 42, 30), fill=(255, 255, 255, 255))
+            ImageDraw.Draw(crop).rectangle((0, 0, 54, 45), fill=(255, 255, 255, 255))
             canvas = Image.new("RGBA", canvas_size, (255, 255, 255, 255))
             canvas.alpha_composite(crop, (0, 0))
             remove_guide_line(canvas)
