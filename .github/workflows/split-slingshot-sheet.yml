@@ -1,4 +1,4 @@
-name: Split slingshot sprite sheet
+name: Build slingshot frame sequence
 
 on:
   push:
@@ -6,6 +6,7 @@ on:
       - animation/slingshot-frames
     paths:
       - 'characters/hero/animations/slingshot/*.jpg'
+      - 'characters/hero/animations/slingshot/split_sheet.py'
       - '.github/workflows/split-slingshot-sheet.yml'
   workflow_dispatch:
 
@@ -13,10 +14,10 @@ permissions:
   contents: write
 
 jobs:
-  split:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out branch
+      - name: Check out animation branch
         uses: actions/checkout@v4
         with:
           ref: animation/slingshot-frames
@@ -25,20 +26,23 @@ jobs:
         with:
           python-version: '3.11'
       - name: Install Pillow
-        run: python -m pip install pillow
-      - name: Split sprite sheet
+        run: python -m pip install --disable-pip-version-check pillow
+      - name: Crop measured panels and assemble preview
         run: |
           python characters/hero/animations/slingshot/split_sheet.py \
             characters/hero/animations/slingshot/1797658865921.jpg \
-            --cols 5 --rows 3 --out characters/hero/animations/slingshot/frames
-      - name: Commit generated frames
+            --out characters/hero/animations/slingshot/frames \
+            --gif characters/hero/animations/slingshot/slingshot_preview.gif \
+            --fps 12
+      - name: Commit frames and preview
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f characters/hero/animations/slingshot/frames
+          git add -f characters/hero/animations/slingshot/slingshot_preview.gif
           if git diff --cached --quiet; then
-            echo "No frame changes to commit."
+            echo "No generated changes to commit."
           else
-            git commit -m "Generate 15 slingshot animation frames"
+            git commit -m "Build corrected slingshot animation sequence"
             git push origin HEAD:animation/slingshot-frames
           fi
