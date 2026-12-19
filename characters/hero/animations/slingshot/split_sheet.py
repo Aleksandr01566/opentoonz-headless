@@ -13,6 +13,43 @@ Y_BASE = (12, 268, 510, 756)
 BASE_SIZE = (1328, 768)
 
 
+def remove_panel_number(frame: Image.Image) -> None:
+    """Erase small dark glyph components in the upper-left label zone."""
+    px = frame.load()
+    w, h = frame.size
+    zone_w, zone_h = min(90, w), min(65, h)
+    seen = set()
+    for sy in range(zone_h):
+        for sx in range(zone_w):
+            if (sx, sy) in seen:
+                continue
+            r, g, b, a = px[sx, sy]
+            if a == 0 or min(r, g, b) > 135:
+                continue
+            stack = [(sx, sy)]
+            seen.add((sx, sy))
+            component = []
+            min_x = max_x = sx
+            min_y = max_y = sy
+            while stack:
+                x, y = stack.pop()
+                component.append((x, y))
+                min_x, max_x = min(min_x, x), max(max_x, x)
+                min_y, max_y = min(min_y, y), max(max_y, y)
+                for ny in range(max(0, y - 1), min(zone_h, y + 2)):
+                    for nx in range(max(0, x - 1), min(zone_w, x + 2)):
+                        if (nx, ny) in seen:
+                            continue
+                        rr, gg, bb, aa = px[nx, ny]
+                        if aa > 0 and min(rr, gg, bb) <= 135:
+                            seen.add((nx, ny))
+                            stack.append((nx, ny))
+            bw, bh = max_x - min_x + 1, max_y - min_y + 1
+            if 5 <= len(component) <= 220 and bw <= 38 and bh <= 42:
+                for x, y in component:
+                    px[x, y] = (255, 255, 255, 255)
+
+
 def remove_guide_line(frame: Image.Image) -> None:
     """Remove long, pale horizontal guide-line runs without painting over art."""
     px = frame.load()
@@ -59,8 +96,8 @@ def main():
     for row in range(3):
         for col in range(5):
             crop = sheet.crop((X[col], Y[row], X[col + 1], Y[row + 1]))
-            # Remove the printed cell number in the otherwise empty upper-left corner.
-            ImageDraw.Draw(crop).rectangle((0, 0, 65, 35), fill=(255, 255, 255, 255))
+            # Remove small printed number glyphs, while keeping the character silhouette.
+            remove_panel_number(crop)
             canvas = Image.new("RGBA", canvas_size, (255, 255, 255, 255))
             canvas.alpha_composite(crop, (0, 0))
             remove_guide_line(canvas)
