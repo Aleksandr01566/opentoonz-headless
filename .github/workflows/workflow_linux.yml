@@ -2,6 +2,7 @@ name: Linux Build
 
 on:
   push:
+    branches: [master]
     paths:
       - '**/*'                   # Include all files in the repository
       - '!appveyor.yml'          # Ignore changes in AppVeyor
@@ -10,6 +11,7 @@ on:
       - '!**/.github/**'         # Exclude everything in .github folder
       - '.github/workflows/workflow_linux.yml'  # Include Linux workflow file
   pull_request:
+    branches: [master]
     paths:
       - '**/*'
       - '!appveyor.yml'
