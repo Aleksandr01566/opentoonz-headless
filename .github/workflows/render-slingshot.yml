@@ -56,11 +56,10 @@ jobs:
           binary = "toonz/sources/build/bin/toonz_headless"
           with open("ci-scripts/build-slingshot-animation.js", encoding="utf-8") as f:
               code = f.read()
-          requests = [
-              {"jsonrpc": "2.0", "id": 1, "method": "eval", "params": {"code": code}},
-              {"jsonrpc": "2.0", "id": 2, "method": "quit", "params": {}},
-          ]
-          result = subprocess.run([binary], input="\n".join(json.dumps(x) for x in requests) + "\n", text=True, capture_output=True, env=dict(os.environ), timeout=600)
+          request = {"jsonrpc": "2.0", "id": 1, "method": "eval", "params": {"code": code}}
+          # Send eval alone and close stdin. Sending eval and quit together can
+          # terminate the headless process before its asynchronous eval response.
+          result = subprocess.run([binary], input=json.dumps(request) + "\n", text=True, capture_output=True, env=dict(os.environ), timeout=600)
           print(result.stdout)
           if result.stderr:
               print(result.stderr, file=sys.stderr)
