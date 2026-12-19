@@ -1,0 +1,42 @@
+name: Create slingshot MP4 preview
+
+on:
+  push:
+    branches:
+      - animation/slingshot-frames
+    paths:
+      - 'characters/hero/animations/slingshot/frames/*.png'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  video:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the exact frame revision
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+      - name: Encode frame-by-frame MP4
+        run: |
+          ffmpeg -y -framerate 12 -i characters/hero/animations/slingshot/frames/frame_%02d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart /tmp/slingshot_preview.mp4
+      - name: Commit video if the source revision is still current
+        run: |
+          git fetch origin animation/slingshot-frames
+          git reset --hard origin/animation/slingshot-frames
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "Frame branch advanced; skipping stale MP4."
+            exit 0
+          fi
+          cp /tmp/slingshot_preview.mp4 characters/hero/animations/slingshot/slingshot_preview.mp4
+          git add -f characters/hero/animations/slingshot/slingshot_preview.mp4
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Encode slingshot animation preview"
+          git push origin HEAD:animation/slingshot-frames
