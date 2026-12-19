@@ -10,6 +10,10 @@ on:
       - '.github/workflows/render-slingshot.yml'
   workflow_dispatch:
 
+concurrency:
+  group: slingshot-render-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: write
 
@@ -21,7 +25,7 @@ jobs:
       - name: Check out animation branch
         uses: actions/checkout@v4
         with:
-          ref: animation/slingshot-frames
+          ref: ${{ github.sha }}
 
       - name: Install Linux build dependencies
         run: |
@@ -64,6 +68,10 @@ jobs:
           test "$(find /tmp/slingshot-rendered -name 'frame_*.png' | wc -l)" -eq 15
           git fetch origin animation/slingshot-frames
           git reset --hard origin/animation/slingshot-frames
+          if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
+            echo "Branch advanced since this render started; skipping stale render outputs."
+            exit 0
+          fi
           mkdir -p characters/hero/animations/slingshot/rendered
           cp -f /tmp/slingshot-rendered/frame_*.png characters/hero/animations/slingshot/rendered/
           cp -f /tmp/slingshot_scene.tnz characters/hero/animations/slingshot/slingshot_scene.tnz
