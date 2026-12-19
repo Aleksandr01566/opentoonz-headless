@@ -30,7 +30,7 @@ jobs:
         run: |
           python characters/hero/animations/slingshot/split_sheet.py \
             characters/hero/animations/slingshot/1797658865921.jpg \
-            --columns 5 --rows 3 --output-dir characters/hero/animations/slingshot/frames
+            --cols 5 --rows 3 --out characters/hero/animations/slingshot/frames
       - name: Commit generated frames
         run: |
           git config user.name "github-actions[bot]"
