@@ -54,7 +54,7 @@ jobs:
               {"jsonrpc": "2.0", "id": 1, "method": "eval", "params": {"code": code}},
               {"jsonrpc": "2.0", "id": 2, "method": "quit", "params": {}},
           ]
-          result = subprocess.run([binary], input="\\n".join(json.dumps(x) for x in requests) + "\\n", text=True, capture_output=True, env=dict(os.environ), timeout=600)
+          result = subprocess.run([binary], input="\n".join(json.dumps(x) for x in requests) + "\n", text=True, capture_output=True, env=dict(os.environ), timeout=600)
           print(result.stdout)
           if result.stderr:
               print(result.stderr, file=sys.stderr)
