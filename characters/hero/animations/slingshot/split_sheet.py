@@ -1,46 +1,81 @@
 #!/usr/bin/env python3
-"""Split a 5x3 animation sheet into ordered PNG frames.
+"""Crop the numbered 5x3 slingshot sheet using measured panel boundaries.
 
-Usage:
-  python split_sheet.py input.png --out frames
-  python split_sheet.py input.png --out frames --cols 5 --rows 3
-
-This uses equal-sized cells. If a sheet has irregular gutters or panel widths,
-pre-crop/align it first or extend the boundary logic for that sheet.
+The source sheet has uneven row gutters, so equal-width/equal-height slicing is
+not appropriate. Coordinates are measured against the supplied 1328x768 sheet.
 """
-from argparse import ArgumentParser
 from pathlib import Path
-from PIL import Image
+from PIL import Image, ImageDraw
+import argparse
+
+X = (64, 304, 544, 784, 1024, 1264)
+Y = (12, 268, 510, 756)
+CANVAS = (240, 256)
 
 
-def main() -> None:
-    parser = ArgumentParser(description=__doc__)
+def remove_guide_line(frame: Image.Image) -> None:
+    """Remove long, pale horizontal guide-line runs without painting over art."""
+    px = frame.load()
+    w, h = frame.size
+    for y in range(1, h - 1):
+        run = []
+        for x in range(w):
+            r, g, b, a = px[x, y]
+            pale_gray = a > 0 and 165 <= r <= 235 and 165 <= g <= 235 and 165 <= b <= 235 and max(r, g, b) - min(r, g, b) < 12
+            if pale_gray:
+                run.append(x)
+            else:
+                if len(run) >= 30:
+                    for xx in run:
+                        above = px[xx, y - 1][:3]
+                        below = px[xx, y + 1][:3]
+                        if min(above) > 238 and min(below) > 238:
+                            px[xx, y] = (255, 255, 255, 255)
+                run = []
+        if len(run) >= 30:
+            for xx in run:
+                above = px[xx, y - 1][:3]
+                below = px[xx, y + 1][:3]
+                if min(above) > 238 and min(below) > 238:
+                    px[xx, y] = (255, 255, 255, 255)
+
+
+def main():
+    parser = argparse.ArgumentParser()
     parser.add_argument("image", type=Path)
     parser.add_argument("--out", type=Path, default=Path("frames"))
-    parser.add_argument("--cols", type=int, default=5)
-    parser.add_argument("--rows", type=int, default=3)
+    parser.add_argument("--gif", type=Path, default=Path("slingshot_preview.gif"))
+    parser.add_argument("--fps", type=int, default=12)
     args = parser.parse_args()
+    if args.fps < 1:
+        parser.error("--fps must be positive")
 
-    if args.cols < 1 or args.rows < 1:
-        parser.error("--cols and --rows must be positive")
+    with Image.open(args.image) as im:
+        sheet = im.convert("RGBA")
+    if sheet.size != (1328, 768):
+        raise SystemExit(f"Expected 1328x768 source sheet, got {sheet.size}; review panel boundaries before cropping.")
 
-    with Image.open(args.image) as source:
-        image = source.convert("RGBA")
-        width, height = image.size
-        args.out.mkdir(parents=True, exist_ok=True)
+    args.out.mkdir(parents=True, exist_ok=True)
+    frames = []
+    idx = 1
+    for row in range(3):
+        for col in range(5):
+            crop = sheet.crop((X[col], Y[row], X[col + 1], Y[row + 1]))
+            # Remove the printed cell number in the otherwise empty upper-left corner.
+            ImageDraw.Draw(crop).rectangle((0, 0, 42, 30), fill=(255, 255, 255, 255))
+            canvas = Image.new("RGBA", CANVAS, (255, 255, 255, 255))
+            canvas.alpha_composite(crop, (0, 0))
+            remove_guide_line(canvas)
+            path = args.out / f"frame_{idx:02d}.png"
+            canvas.save(path, optimize=True)
+            frames.append(canvas.convert("RGB"))
+            idx += 1
 
-        index = 1
-        for row in range(args.rows):
-            top = round(row * height / args.rows)
-            bottom = round((row + 1) * height / args.rows)
-            for col in range(args.cols):
-                left = round(col * width / args.cols)
-                right = round((col + 1) * width / args.cols)
-                frame = image.crop((left, top, right, bottom))
-                frame.save(args.out / f"frame_{index:02d}.png", optimize=True)
-                index += 1
-
-    print(f"Exported {index - 1} frames to {args.out}")
+    duration = round(1000 / args.fps)
+    args.gif.parent.mkdir(parents=True, exist_ok=True)
+    frames[0].save(args.gif, save_all=True, append_images=frames[1:],
+                   duration=duration, loop=0, optimize=True, disposal=2)
+    print(f"Exported {len(frames)} corrected frames and {args.gif} at {args.fps} fps")
 
 
 if __name__ == "__main__":
