@@ -18,7 +18,7 @@ var renderer = new Renderer();
 renderer.threadCount = 1;
 for (var frame = 0; frame < 15; frame++) {
     var rendered = renderer.renderFrame(scene, frame);
-    if (!rendered || rendered.type !== "Raster") {
+    if (!rendered || (rendered.type !== "Raster" && rendered.type !== "ToonzRaster")) {
         throw new Error("OpenToonz failed to render frame " + (frame + 1));
     }
     rendered.save("/tmp/slingshot-rendered/frame_" + ("0" + (frame + 1)).slice(-2) + ".png");
