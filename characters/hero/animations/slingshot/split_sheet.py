@@ -5,7 +5,7 @@ The source sheet has uneven row gutters, so equal-width/equal-height slicing is
 not appropriate. Coordinates are measured against the supplied 1328x768 sheet.
 """
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image
 import argparse
 
 X_BASE = (64, 304, 544, 784, 1024, 1264)
@@ -98,7 +98,6 @@ def main():
             crop = sheet.crop((X[col], Y[row], X[col + 1], Y[row + 1]))
             # Remove small printed number glyphs, while keeping the character silhouette.
             remove_panel_number(crop)
-            ImageDraw.Draw(crop).rectangle((0, 0, 64, 60), fill=(255, 255, 255, 255))
             canvas = Image.new("RGBA", canvas_size, (255, 255, 255, 255))
             canvas.alpha_composite(crop, (0, 0))
             remove_guide_line(canvas)
