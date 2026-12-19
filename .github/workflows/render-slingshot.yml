@@ -67,7 +67,7 @@ jobs:
           if result.returncode != 0 or "SLINGSHOT_OK" not in result.stdout:
               raise SystemExit("OpenToonz XSheet assembly/render failed")
           PY
-          test "$(find /tmp/slingshot-rendered -name 'frame_*.png' | wc -l)" -eq 15
+          test "$(find /tmp/slingshot-rendered -name 'frame.*.png' | wc -l)" -eq 15
           git fetch origin animation/slingshot-frames
           git reset --hard origin/animation/slingshot-frames
           if [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ]; then
@@ -75,9 +75,9 @@ jobs:
             exit 0
           fi
           mkdir -p characters/hero/animations/slingshot/rendered
-          cp -f /tmp/slingshot-rendered/frame_*.png characters/hero/animations/slingshot/rendered/
+          cp -f /tmp/slingshot-rendered/frame.*.png characters/hero/animations/slingshot/rendered/
           cp -f /tmp/slingshot_scene.tnz characters/hero/animations/slingshot/slingshot_scene.tnz
-          ffmpeg -y -framerate 12 -i characters/hero/animations/slingshot/rendered/frame_%02d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart characters/hero/animations/slingshot/slingshot_preview.mp4
+          ffmpeg -y -framerate 12 -i characters/hero/animations/slingshot/rendered/frame.%04d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart characters/hero/animations/slingshot/slingshot_preview.mp4
 
       - name: Commit OpenToonz scene and rendered preview
         run: |
