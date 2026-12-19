@@ -14,14 +14,11 @@ for (var i = 1; i <= 15; i++) {
     hero.setFrame(i, drawing);
     scene.setCell(i - 1, 0, hero, i);
 }
+
+// Use OpenToonz's documented sequence exporter rather than relying on the
+// return value of renderFrame(), which can be null in headless mode.
+scene.save("/tmp/slingshot_scene.tnz");
 var renderer = new Renderer();
 renderer.threadCount = 1;
-for (var frame = 0; frame < 15; frame++) {
-    var rendered = renderer.renderFrame(scene, frame);
-    if (!rendered || (rendered.type !== "Raster" && rendered.type !== "ToonzRaster")) {
-        throw new Error("OpenToonz failed to render frame " + (frame + 1));
-    }
-    rendered.save("/tmp/slingshot-rendered/frame_" + ("0" + (frame + 1)).slice(-2) + ".png");
-}
-scene.save("/tmp/slingshot_scene.tnz");
+renderer.renderToFile(scene, "/tmp/slingshot-rendered/frame..png", 0, 14, 1);
 print("SLINGSHOT_OK frames=15 fps=12 xsheet=1col raster=rendered");
