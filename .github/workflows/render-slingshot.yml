@@ -1,4 +1,5 @@
 name: Render slingshot sequence with OpenToonz Headless
+# Re-run after the corrected frame set has been committed.
 
 on:
   push:
