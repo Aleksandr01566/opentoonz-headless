@@ -21,7 +21,7 @@ for (var frame = 0; frame < 15; frame++) {
     if (!rendered || rendered.type !== "Raster") {
         throw new Error("OpenToonz failed to render frame " + (frame + 1));
     }
-    rendered.save("characters/hero/animations/slingshot/rendered/frame_" + ("0" + (frame + 1)).slice(-2) + ".png");
+    rendered.save("/tmp/slingshot-rendered/frame_" + ("0" + (frame + 1)).slice(-2) + ".png");
 }
-scene.save("characters/hero/animations/slingshot/slingshot_scene.tnz");
+scene.save("/tmp/slingshot_scene.tnz");
 print("SLINGSHOT_OK frames=15 fps=12 xsheet=1col raster=rendered");
