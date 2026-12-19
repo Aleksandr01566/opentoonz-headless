@@ -26,7 +26,7 @@ jobs:
           sudo apt-get install -y ffmpeg
       - name: Encode frame-by-frame MP4
         run: |
-          ffmpeg -y -framerate 12 -i characters/hero/animations/slingshot/frames/frame_%02d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart /tmp/slingshot_preview.mp4
+          ffmpeg -y -framerate 12 -i characters/hero/animations/slingshot/frames/frame_%02d.png -vf "pad=ceil(iw/2)*2:ceil(ih/2)*2" -c:v libx264 -pix_fmt yuv420p -movflags +faststart /tmp/slingshot_preview.mp4
       - name: Commit video if the source revision is still current
         run: |
           git fetch origin animation/slingshot-frames
