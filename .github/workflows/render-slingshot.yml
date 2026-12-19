@@ -26,13 +26,7 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake ninja-build pkg-config ffmpeg \
-            libboost-all-dev qtbase5-dev qt5-qmake qtscript5-dev qttools5-dev \
-            qttools5-dev-tools qtmultimedia5-dev qtwayland5 libqt5svg5-dev \
-            libqt5opengl5-dev libqt5multimedia5-plugins libqt5serialport5-dev \
-            libsuperlu-dev liblz4-dev libusb-1.0-0-dev liblzo2-dev libpng-dev \
-            libjpeg-dev libglew-dev freeglut3-dev libfreetype6-dev libjson-c-dev \
-            libmypaint-dev libopencv-dev libturbojpeg-dev libomp-dev libfuse2
+          sudo apt-get install -y build-essential cmake ninja-build pkg-config ffmpeg libboost-all-dev qtbase5-dev qt5-qmake qtscript5-dev qttools5-dev qttools5-dev-tools qtmultimedia5-dev qtwayland5 libqt5svg5-dev libqt5opengl5-dev libqt5multimedia5-plugins libqt5serialport5-dev libsuperlu-dev liblz4-dev libusb-1.0-0-dev liblzo2-dev libpng-dev libjpeg-dev libglew-dev freeglut3-dev libfreetype6-dev libjson-c-dev libmypaint-dev libopencv-dev libturbojpeg-dev libomp-dev libfuse2
 
       - name: Build bundled TIFF dependency
         run: |
@@ -41,9 +35,7 @@ jobs:
           make -j2
 
       - name: Configure OpenToonz
-        run: |
-          cmake -S toonz/sources -B toonz/sources/build -G Ninja \
-            -DCMAKE_BUILD_TYPE=Release -DWITH_TRANSLATION=OFF
+        run: cmake -S toonz/sources -B toonz/sources/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DWITH_TRANSLATION=OFF
 
       - name: Build headless renderer
         run: cmake --build toonz/sources/build --target toonz_headless --parallel 2
@@ -52,7 +44,7 @@ jobs:
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
-          mkdir -p characters/hero/animations/slingshot/rendered
+          mkdir -p /tmp/slingshot-rendered
           python3 - <<'PY'
           import json, os, subprocess, sys
           binary = "toonz/sources/build/bin/toonz_headless"
@@ -62,18 +54,20 @@ jobs:
               {"jsonrpc": "2.0", "id": 1, "method": "eval", "params": {"code": code}},
               {"jsonrpc": "2.0", "id": 2, "method": "quit", "params": {}},
           ]
-          result = subprocess.run([binary], input="\n".join(json.dumps(x) for x in requests) + "\n",
-                                  text=True, capture_output=True, env=dict(os.environ), timeout=600)
+          result = subprocess.run([binary], input="\\n".join(json.dumps(x) for x in requests) + "\\n", text=True, capture_output=True, env=dict(os.environ), timeout=600)
           print(result.stdout)
           if result.stderr:
               print(result.stderr, file=sys.stderr)
           if result.returncode != 0 or "SLINGSHOT_OK" not in result.stdout:
               raise SystemExit("OpenToonz XSheet assembly/render failed")
           PY
-          test "$(find characters/hero/animations/slingshot/rendered -name 'frame_*.png' | wc -l)" -eq 15
-          ffmpeg -y -framerate 12 -i characters/hero/animations/slingshot/rendered/frame_%02d.png \
-            -c:v libx264 -pix_fmt yuv420p -movflags +faststart \
-            characters/hero/animations/slingshot/slingshot_preview.mp4
+          test "$(find /tmp/slingshot-rendered -name 'frame_*.png' | wc -l)" -eq 15
+          git fetch origin animation/slingshot-frames
+          git reset --hard origin/animation/slingshot-frames
+          mkdir -p characters/hero/animations/slingshot/rendered
+          cp -f /tmp/slingshot-rendered/frame_*.png characters/hero/animations/slingshot/rendered/
+          cp -f /tmp/slingshot_scene.tnz characters/hero/animations/slingshot/slingshot_scene.tnz
+          ffmpeg -y -framerate 12 -i characters/hero/animations/slingshot/rendered/frame_%02d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart characters/hero/animations/slingshot/slingshot_preview.mp4
 
       - name: Commit OpenToonz scene and rendered preview
         run: |
