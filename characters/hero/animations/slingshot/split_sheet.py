@@ -8,9 +8,9 @@ from pathlib import Path
 from PIL import Image, ImageDraw
 import argparse
 
-X = (64, 304, 544, 784, 1024, 1264)
-Y = (12, 268, 510, 756)
-CANVAS = (240, 256)
+X_BASE = (64, 304, 544, 784, 1024, 1264)
+Y_BASE = (12, 268, 510, 756)
+BASE_SIZE = (1328, 768)
 
 
 def remove_guide_line(frame: Image.Image) -> None:
@@ -52,8 +52,12 @@ def main():
 
     with Image.open(args.image) as im:
         sheet = im.convert("RGBA")
-    if sheet.size != (1328, 768):
-        raise SystemExit(f"Expected 1328x768 source sheet, got {sheet.size}; review panel boundaries before cropping.")
+    width, height = sheet.size
+    # The measured guide coordinates were taken on a 1328x768 preview; scale
+    # them to the uploaded original (1344x756) without changing panel layout.
+    X = tuple(round(v * width / BASE_SIZE[0]) for v in X_BASE)
+    Y = tuple(round(v * height / BASE_SIZE[1]) for v in Y_BASE)
+    canvas_size = (max(b - a for a, b in zip(X, X[1:])), max(b - a for a, b in zip(Y, Y[1:])))
 
     args.out.mkdir(parents=True, exist_ok=True)
     frames = []
@@ -63,7 +67,7 @@ def main():
             crop = sheet.crop((X[col], Y[row], X[col + 1], Y[row + 1]))
             # Remove the printed cell number in the otherwise empty upper-left corner.
             ImageDraw.Draw(crop).rectangle((0, 0, 42, 30), fill=(255, 255, 255, 255))
-            canvas = Image.new("RGBA", CANVAS, (255, 255, 255, 255))
+            canvas = Image.new("RGBA", canvas_size, (255, 255, 255, 255))
             canvas.alpha_composite(crop, (0, 0))
             remove_guide_line(canvas)
             path = args.out / f"frame_{idx:02d}.png"
