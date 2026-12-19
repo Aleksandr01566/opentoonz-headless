@@ -6,6 +6,7 @@ on:
       - animation/slingshot-frames
     paths:
       - 'characters/hero/animations/slingshot/frames/*.png'
+      - '.github/workflows/create-slingshot-video.yml'
   workflow_dispatch:
 
 permissions:
