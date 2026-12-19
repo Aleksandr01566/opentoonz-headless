@@ -98,6 +98,7 @@ def main():
             crop = sheet.crop((X[col], Y[row], X[col + 1], Y[row + 1]))
             # Remove small printed number glyphs, while keeping the character silhouette.
             remove_panel_number(crop)
+            ImageDraw.Draw(crop).rectangle((0, 0, 64, 60), fill=(255, 255, 255, 255))
             canvas = Image.new("RGBA", canvas_size, (255, 255, 255, 255))
             canvas.alpha_composite(crop, (0, 0))
             remove_guide_line(canvas)
