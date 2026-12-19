@@ -31,13 +31,18 @@ jobs:
         run: |
           python characters/hero/animations/slingshot/split_sheet.py \
             characters/hero/animations/slingshot/1797658865921.jpg \
-            --out characters/hero/animations/slingshot/frames \
-            --gif characters/hero/animations/slingshot/slingshot_preview.gif \
+            --out /tmp/slingshot-frames \
+            --gif /tmp/slingshot_preview.gif \
             --fps 12
       - name: Commit frames and preview
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin animation/slingshot-frames
+          git reset --hard origin/animation/slingshot-frames
+          mkdir -p characters/hero/animations/slingshot/frames
+          cp -f /tmp/slingshot-frames/*.png characters/hero/animations/slingshot/frames/
+          cp -f /tmp/slingshot_preview.gif characters/hero/animations/slingshot/slingshot_preview.gif
           git add -f characters/hero/animations/slingshot/frames
           git add -f characters/hero/animations/slingshot/slingshot_preview.gif
           if git diff --cached --quiet; then
