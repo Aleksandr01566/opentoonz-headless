@@ -55,7 +55,6 @@ def main() -> None:
 var framePaths = {frame_paths};
 var renderDir = {render_path};
 var scenePath = {scene_file};
-var levelPath = {level_file};
 var scene = new Scene();
 scene.setFrameRate({args.fps});
 scene.setCameraSize({args.width}, {args.height});
@@ -66,8 +65,6 @@ for (var i = 0; i < framePaths.length; i++) {{
     level.setFrame(i + 1, img);
     scene.setCell(i, 0, level, i + 1);
 }}
-level.path = levelPath;
-level.saveAs(levelPath);
 scene.save(scenePath);
 var renderer = new Renderer();
 for (var j = 0; j < framePaths.length; j++) {{
