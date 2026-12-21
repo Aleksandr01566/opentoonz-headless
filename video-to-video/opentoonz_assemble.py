@@ -53,17 +53,49 @@ def process(binary: Path, sequence: Path, tick_ms: int) -> None:
             f'rendered_{frame}.save({q(str(target))});'
         ]
     code.append('print("TOONZ_RENDER_DONE");')
-    requests = [
-        {"jsonrpc":"2.0","id":1,"method":"eval","params":{"code":"\n".join(code)}},
-        {"jsonrpc":"2.0","id":2,"method":"quit","params":{}}
-    ]
-    payload = "\n".join(json.dumps(x) for x in requests) + "\n"
+    # Keep the process interactive: wait for the ready handshake, then send eval.
+    # Sending eval+quit in one pipe write can race Qt's stdin event loop on CI.
     env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
-    result = subprocess.run([str(binary)], input=payload, text=True, capture_output=True,
-                            env=env, timeout=3600)
-    (out / "opentoonz.log").write_text(result.stdout + "\n--- STDERR ---\n" + result.stderr, encoding="utf-8")
-    if result.returncode or "TOONZ_RENDER_DONE" not in result.stdout:
-        raise RuntimeError(f"OpenToonz failed for {sequence.name}; log tail:\n" + "\n".join((out/"opentoonz.log").read_text(encoding="utf-8", errors="replace").splitlines()[-100:]))
+    env.setdefault("TOONZROOT", str(Path(binary).resolve().parent.parent))
+    proc = subprocess.Popen([str(binary)], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, text=True, bufsize=1, env=env)
+    stdout_lines: list[str] = []
+    stderr_text = ""
+    try:
+        ready = proc.stdout.readline()
+        stdout_lines.append(ready.rstrip())
+        if '"method":"ready"' not in ready:
+            raise RuntimeError(f"OpenToonz did not send ready handshake: {ready!r}")
+        proc.stdin.write(json.dumps({"id": 1, "method": "eval", "params": {"code": "\\n".join(code)}}) + "\\n")
+        proc.stdin.flush()
+        response = ""
+        while True:
+            line = proc.stdout.readline()
+            if not line:
+                break
+            stdout_lines.append(line.rstrip())
+            try:
+                message = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            if message.get("id") == 1:
+                response = line
+                break
+        if not response:
+            raise RuntimeError("OpenToonz closed without an eval response")
+        proc.stdin.write(json.dumps({"id": 2, "method": "quit", "params": {}}) + "\\n")
+        proc.stdin.flush()
+        proc.stdin.close()
+        proc.wait(timeout=60)
+        stderr_text = proc.stderr.read()
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+            proc.wait()
+    log_text = "\\n".join(stdout_lines) + "\\n--- STDERR ---\\n" + stderr_text
+    (out / "opentoonz.log").write_text(log_text, encoding="utf-8")
+    if proc.returncode or "TOONZ_RENDER_DONE" not in log_text:
+        raise RuntimeError(f"OpenToonz failed for {sequence.name}; log tail:\\n" + "\\n".join(log_text.splitlines()[-100:]))
     mp4 = out / f"{sequence.name}_opentoonz.mp4"
     subprocess.run([
         "ffmpeg","-y","-framerate",str(1000//tick_ms),
