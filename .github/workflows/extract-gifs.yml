@@ -4,6 +4,7 @@ on:
     paths:
       - 'gifs_to_frames/*.gif'
       - 'gifs_to_frames/.run-extraction'
+      - '.github/workflows/extract-gifs.yml'
 permissions:
   contents: write
 jobs:
@@ -19,23 +20,22 @@ jobs:
           python -m pip install Pillow
           python - <<'PY'
           from pathlib import Path
-          from PIL import Image, ImageOps
+          from PIL import Image
           root = Path('gifs_to_frames')
           for gif in sorted(root.glob('*.gif')):
               out = root / 'frames' / gif.stem
               out.mkdir(parents=True, exist_ok=True)
               with Image.open(gif) as im:
-                  for i in range(getattr(im, 'n_frames', 1)):
+                  for i in range(im.n_frames):
                       im.seek(i)
-                      frame = im.convert('RGBA')
-                      frame.save(out / f'frame_{i+1:04d}.png')
-              print(f'{gif.name}: {len(list(out.glob("*.png")))} frames')
+                      im.convert('RGBA').save(out / f'frame_{i+1:04d}.png')
+              print(f'{gif.name}: {im.n_frames} frames')
           PY
       - name: Commit extracted frames
         run: |
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
-          git add gifs_to_frames/frames
+          git add -f gifs_to_frames/frames
           if ! git diff --cached --quiet; then
             git commit -m "Extract frames from uploaded GIFs"
             git push
