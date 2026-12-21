@@ -49,6 +49,9 @@ jobs:
             python video-to-video/build_preview.py --frames "build/gif-review/$name/frames" --out "build/gif-review/$name"
           done
 
+      - name: Write sequence manifest
+        run: python video-to-video/build_manifest.py --root build/gif-review
+
       - name: Upload frames and previews
         uses: actions/upload-artifact@v4
         with:
