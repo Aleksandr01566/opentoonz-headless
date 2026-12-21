@@ -63,7 +63,7 @@ def process(binary: Path, sequence: Path, tick_ms: int) -> None:
                             env=env, timeout=3600)
     (out / "opentoonz.log").write_text(result.stdout + "\n--- STDERR ---\n" + result.stderr, encoding="utf-8")
     if result.returncode or "TOONZ_RENDER_DONE" not in result.stdout:
-        raise RuntimeError(f"OpenToonz failed for {sequence.name}; inspect {out/'opentoonz.log'}")
+        raise RuntimeError(f"OpenToonz failed for {sequence.name}; log tail:\n" + "\n".join((out/"opentoonz.log").read_text(encoding="utf-8", errors="replace").splitlines()[-100:]))
     mp4 = out / f"{sequence.name}_opentoonz.mp4"
     subprocess.run([
         "ffmpeg","-y","-framerate",str(1000//tick_ms),
