@@ -1,0 +1,71 @@
+name: OpenToonz GIF scene assembly
+
+on:
+  push:
+    branches:
+      - animation/slingshot-frames
+    paths:
+      - "uploads/gif-review/*.gif"
+      - "video-to-video/**"
+      - ".github/workflows/opentoonz-gif-assembly.yml"
+      - "toonz/sources/**"
+      - "thirdparty/tiff-4.0.3/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  assemble:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install OpenToonz build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake ninja-build pkg-config ffmpeg             libboost-all-dev qtbase5-dev qt5-qmake qtscript5-dev qttools5-dev             qttools5-dev-tools qtmultimedia5-dev qtwayland5 libqt5svg5-dev             libqt5opengl5-dev libqt5multimedia5-plugins libqt5serialport5-dev             libsuperlu-dev liblz4-dev libusb-1.0-0-dev liblzo2-dev libpng-dev             libjpeg-dev libglew-dev freeglut3-dev libfreetype6-dev libjson-c-dev             libmypaint-dev libopencv-dev libturbojpeg-dev libomp-dev libfuse2
+          python3 -m pip install --user Pillow
+
+      - name: Build bundled TIFF
+        run: |
+          cd thirdparty/tiff-4.0.3
+          CFLAGS="-fPIC" CXXFLAGS="-fPIC" ./configure --disable-jbig
+          make -j2
+
+      - name: Build OpenToonz Headless
+        run: |
+          cmake -S toonz/sources -B toonz/sources/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DWITH_TRANSLATION=OFF
+          cmake --build toonz/sources/build --target toonz_headless --parallel 2
+          test -x toonz/sources/build/bin/toonz_headless
+
+      - name: Extract GIFs and create source previews
+        run: |
+          set -euo pipefail
+          mapfile -t gifs < <(find uploads/gif-review -maxdepth 1 -type f -iname '*.gif' | sort)
+          test "${#gifs[@]}" -gt 0
+          mkdir -p build/gif-review
+          for gif in "${gifs[@]}"; do
+            name="$(basename "${gif%.*}")"
+            python3 video-to-video/prepare_gif.py "$gif" --out "build/gif-review/$name/frames"
+            python3 video-to-video/build_preview.py --frames "build/gif-review/$name/frames" --out "build/gif-review/$name"
+          done
+          python3 video-to-video/build_manifest.py --root build/gif-review
+
+      - name: Assemble and render each GIF in OpenToonz
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          python3 video-to-video/opentoonz_assemble.py --root build/gif-review --binary toonz/sources/build/bin/toonz_headless --tick-ms 10
+
+      - name: Upload OpenToonz scenes and rendered videos
+        uses: actions/upload-artifact@v4
+        with:
+          name: opentoonz-gif-scenes-and-renders
+          path: |
+            build/gif-review/*/opentoonz/
+            build/gif-review/manifest.json
+          if-no-files-found: error
+          retention-days: 30
